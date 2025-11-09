@@ -23,7 +23,8 @@ while running:
 
     # Send movement state each frame
     msg = f"{int(keys[pygame.K_UP])},{int(keys[pygame.K_DOWN])},{int(keys[pygame.K_LEFT])},{int(keys[pygame.K_RIGHT])}"
-    client.send(msg.encode())
+    client.send((msg + "\n").encode())
+
 
     screen.fill((20, 20, 20))
     screen.blit(font.render("Use Arrow Keys", True, (200, 200, 200)), (60, 80))
