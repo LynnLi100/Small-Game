@@ -1,0 +1,25 @@
+server side:
+    data:
+        player 
+            location
+            direction moving
+            mass
+            name
+            ranking
+
+        food location
+        virus location
+
+    receive action:
+        player send input
+        check if input is valid:
+            if valid:   send action to all players
+            else:       void action
+
+client:
+    send action
+        send movement direction
+        send split
+        send shoot
+
+    asynchronously receive actions

@@ -5,12 +5,12 @@ import threading
 HOST_IP = "0.0.0.0"
 PORT = 5555
 
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+# UDP socket
+server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 server.bind((HOST_IP, PORT))
-server.listen(1)
 print("Waiting for player...")
-conn, addr = server.accept()
-print("Connected from:", addr)
+
+client_addr = None  # Will store the client's address when first message arrives
 
 p1_x, p1_y = 200, 200
 p2_x, p2_y = 400, 200
@@ -20,27 +20,25 @@ speed = 4
 p2_up = p2_down = p2_left = p2_right = 0
 
 def receive_client():
-    global p2_up, p2_down, p2_left, p2_right
-    buffer = ""
+    global p2_up, p2_down, p2_left, p2_right, client_addr
     while True:
-        data = conn.recv(1024).decode()
-        if not data:
-            break
+        data, addr = server.recvfrom(1024)
+        data = data.decode()
+        if client_addr is None:
+            client_addr = addr
+            print("Connected from:", client_addr)
 
-        buffer += data
-
-        # Process complete messages separated by newline
+        buffer = data
         while "\n" in buffer:
             message, buffer = buffer.split("\n", 1)
             parts = message.split(",")
 
-            # Ignore malformed messages
             if len(parts) != 4:
                 continue
 
             p2_up, p2_down, p2_left, p2_right = map(int, parts)
 
-
+# Start receiving client messages in a separate thread
 threading.Thread(target=receive_client, daemon=True).start()
 
 pygame.init()
@@ -53,18 +51,25 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+    # Player 1 controls
     keys = pygame.key.get_pressed()
     if keys[pygame.K_w]: p1_y -= speed
     if keys[pygame.K_s]: p1_y += speed
     if keys[pygame.K_a]: p1_x -= speed
     if keys[pygame.K_d]: p1_x += speed
 
-    # Move player 2 every frame (smooth!)
+    # Move player 2
     if p2_up: p2_y -= speed
     if p2_down: p2_y += speed
     if p2_left: p2_x -= speed
     if p2_right: p2_x += speed
 
+    # Send player 1 position to client
+    if client_addr:
+        msg = f"{p1_x},{p1_y}\n"
+        server.sendto(msg.encode(), client_addr)
+
+    # Draw players
     screen.fill((0, 0, 0))
     pygame.draw.circle(screen, (255, 0, 0), (p1_x, p1_y), 20)
     pygame.draw.circle(screen, (0, 0, 255), (p2_x, p2_y), 20)
@@ -72,4 +77,4 @@ while running:
     clock.tick(60)
 
 pygame.quit()
-conn.close()
+server.close()
