@@ -2,7 +2,7 @@ import socket
 import pygame
 import sys
 
-HOST_IP = "HOST_IP_HERE"
+HOST_IP = "100.64.7.234"
 PORT = 5555
 
 client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
